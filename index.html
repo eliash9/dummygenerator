@@ -1,0 +1,687 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IndoDummy Pro - SQL/JSON/CSV</title>
+    <style>
+        :root { --primary: #2563eb; --bg: #f8fafc; --code-bg: #0f172a; --muted: #64748b; --green: #16a34a; --orange: #f97316; }
+        body { font-family: 'Segoe UI', sans-serif; background-color: var(--bg); padding: 20px; color: #0f172a; }
+        .container { max-width: 1200px; margin: 0 auto 30px; background: white; padding: 30px; border-radius: 16px; box-shadow: 0 10px 30px rgba(15,23,42,0.08); }
+        h1 { text-align: center; color: var(--primary); margin-bottom: 5px; }
+        p.subtitle { text-align: center; color: var(--muted); margin-bottom: 24px; font-size: 0.95rem; }
+        button { padding: 10px 14px; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; transition: 0.2s; }
+        button:disabled { opacity: 0.6; cursor: not-allowed; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-outline { background: transparent; border: 1px solid #cbd5e1; color: #0f172a; }
+        .btn-mini { padding: 6px 10px; font-size: 0.8rem; }
+        .grid { display: grid; gap: 12px; }
+        .two-col { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+        .three-col { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+        .card { border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px; background: #fff; }
+        .panel { border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px 14px; background: #f8fafc; }
+        label { font-weight: 600; color: #0f172a; }
+        input, select { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 0.95rem; }
+        input[type="checkbox"] { width: auto; }
+        .controls-inline { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+        .badge { display: inline-flex; align-items: center; padding: 4px 8px; border-radius: 14px; font-size: 0.8rem; background: #e2e8f0; color: #0f172a; margin-right: 6px; margin-bottom: 6px; }
+        .badge.green { background: rgba(22,163,74,0.15); color: var(--green); }
+        .tabs { display: flex; border-bottom: 2px solid #e2e8f0; margin-bottom: 0; }
+        .tab-btn { background: none; border: none; padding: 10px 20px; cursor: pointer; color: var(--muted); font-weight: 700; border-bottom: 2px solid transparent; margin-bottom: -2px; }
+        .tab-btn.active { border-bottom: 2px solid var(--primary); color: var(--primary); }
+        .output-container { position: relative; }
+        pre { background: var(--code-bg); color: #e2e8f0; padding: 20px; border-radius: 0 0 12px 12px; overflow: auto; height: 420px; margin-top: 0; white-space: pre-wrap; font-family: 'Consolas', monospace; font-size: 0.9rem; }
+        .actions { position: absolute; top: 10px; right: 20px; display: flex; gap: 10px; }
+        .mini-btn { padding: 5px 10px; font-size: 0.8rem; background: rgba(255,255,255,0.12); color: white; border: 1px solid rgba(255,255,255,0.2); }
+        .mini-btn:hover { background: rgba(255,255,255,0.2); }
+        .section-title { font-size: 1rem; font-weight: 700; margin: 12px 0 6px; }
+        .pill { background: #eef2ff; color: #3730a3; padding: 4px 8px; border-radius: 10px; font-size: 0.8rem; }
+        .muted { color: var(--muted); font-size: 0.85rem; }
+        .divider { border-top: 1px dashed #e2e8f0; margin: 14px 0; }
+        .status { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 0.85rem; }
+        .status-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--green); }
+        .toast { background: #0f172a; color: #e2e8f0; padding: 8px 10px; border-radius: 8px; font-size: 0.85rem; display: inline-flex; align-items: center; gap: 8px; }
+        .sql-keyword { color: #c678dd; }
+        .sql-string { color: #98c379; }
+        .json-key { color: #61afef; }
+        .json-string { color: #98c379; }
+        .json-number { color: #d19a66; }
+        .chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
+        .flex-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+        .label-small { font-size: 0.85rem; color: var(--muted); }
+        .pill-ghost { background: #e2e8f0; color: #0f172a; padding: 4px 8px; border-radius: 10px; font-size: 0.75rem; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>IndoDummy Pro</h1>
+    <p class="subtitle">Generator data dummy lokal: JSON, SQL, CSV + relasi, preset, masking</p>
+
+    <div class="card">
+        <div class="grid three-col">
+            <div>
+                <div class="section-title">Preset cepat</div>
+                <div class="controls-inline">
+                    <select id="preset-select">
+                        <option value="custom">Pilih...</option>
+                        <option value="fintech">Fintech (users + transaksi)</option>
+                        <option value="ecommerce">E-Commerce (users + orders)</option>
+                        <option value="edu">Pendidikan (mahasiswa)</option>
+                    </select>
+                    <button class="btn-outline btn-mini" onclick="applyPreset()">Gunakan</button>
+                </div>
+                <p class="muted">Mengatur skema, relasi, dan distribusi sesuai sektor.</p>
+            </div>
+            <div>
+                <div class="section-title">Volume & seed</div>
+                <div class="controls-inline">
+                    <input type="number" id="count" value="20" min="1" max="500" style="max-width:120px;">
+                    <label class="controls-inline"><input type="checkbox" id="unique-email" checked> Unik email</label>
+                    <label class="controls-inline"><input type="checkbox" id="unique-nik"> Unik NIK</label>
+                </div>
+                <div class="controls-inline">
+                    <label>Seed:</label>
+                    <input type="text" id="seed-input" value="12345" style="width:140px;">
+                    <button class="btn-outline btn-mini" onclick="randomSeed()">Acak</button>
+                </div>
+                <p class="label-small">Seed + unique menjaga hasil bisa diulang.</p>
+            </div>
+            <div>
+                <div class="section-title">Format & eksekusi</div>
+                <div class="controls-inline">
+                    <label class="controls-inline"><input type="checkbox" id="format-json" checked> JSON</label>
+                    <label class="controls-inline"><input type="checkbox" id="format-sql" checked> SQL</label>
+                    <label class="controls-inline"><input type="checkbox" id="format-csv" checked> CSV</label>
+                </div>
+                <button class="btn-primary" style="margin-top:8px;" onclick="generateNewData()">Generate</button>
+                <p class="label-small">FK transaksi refer ke user.id.</p>
+            </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="grid two-col">
+            <div class="panel">
+                <div class="flex-between">
+                    <div class="section-title">Schema builder</div>
+                    <div class="pill-ghost" style="cursor:pointer;" onclick="resetSchema()">Reset default</div>
+                </div>
+                <div class="muted">Tambah/hapus field, atur tipe lokal, regex, unique.</div>
+                <div id="schema-list" class="chip-row" style="margin:10px 0 12px;"></div>
+                <div class="form-grid">
+                    <div>
+                        <label>Label</label>
+                        <input id="field-label" placeholder="mis: nama_lengkap">
+                    </div>
+                    <div>
+                        <label>Tipe</label>
+                        <select id="field-type">
+                            <option value="name">Nama lengkap</option>
+                            <option value="nik">NIK valid</option>
+                            <option value="email">Email</option>
+                            <option value="phone">No HP</option>
+                            <option value="city">Kota</option>
+                            <option value="job">Pekerjaan</option>
+                            <option value="saldo">Saldo</option>
+                            <option value="dob">Tanggal lahir</option>
+                            <option value="npwp">NPWP</option>
+                            <option value="rekening">Rekening</option>
+                            <option value="plat">Plat nomor</option>
+                            <option value="custom">Custom regex</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Regex (opsional)</label>
+                        <input id="field-regex" placeholder="mis: ^[A-Z]{3}[0-9]{3}$">
+                    </div>
+                    <div class="controls-inline" style="margin-top:26px; justify-content: space-between;">
+                        <label class="controls-inline"><input type="checkbox" id="field-unique"> Unique</label>
+                        <button class="btn-primary btn-mini" onclick="addField()">Tambah field</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="section-title">Relasional & distribusi</div>
+                <div class="controls-inline">
+                    <label class="controls-inline"><input type="checkbox" id="with-transactions" checked> Tambah tabel transaksi/orders</label>
+                    <span class="pill-ghost">FK: user_id</span>
+                </div>
+                <div class="form-grid" style="margin-top:10px;">
+                    <div>
+                        <label>Transaksi / user</label>
+                        <input type="number" id="tx-per-user" value="3" min="0" max="20">
+                    </div>
+                    <div>
+                        <label>Range saldo (min - max)</label>
+                        <div class="controls-inline">
+                            <input type="number" id="saldo-min" value="50000" min="0">
+                            <input type="number" id="saldo-max" value="50000000" min="0">
+                        </div>
+                    </div>
+                </div>
+                <label style="margin-top:8px;">Dominasi kota populer</label>
+                <div class="controls-inline">
+                    <input type="range" id="city-weight" min="40" max="90" value="65" style="flex:1;">
+                    <span id="city-weight-label" class="pill">65% top cities</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="section-title">Masking CSV (anonymizer)</div>
+        <div class="grid two-col">
+            <div>
+                <input type="file" id="csv-upload" accept=".csv">
+                <p class="muted">Unggah CSV asli, pilih kolom sensitif, lalu Mask & Download.</p>
+                <div id="mask-columns" class="chip-row"></div>
+            </div>
+            <div>
+                <div class="controls-inline">
+                    <button class="btn-outline btn-mini" onclick="maskCsv()">Mask & Download</button>
+                    <span class="status"><span class="status-dot"></span><span id="mask-status">Menunggu file...</span></span>
+                </div>
+                <p class="muted">Skema masker: nama/email/HP/NIK otomatis diganti dummy.</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab('json', event)">JSON</button>
+            <button class="tab-btn" onclick="switchTab('sql', event)">SQL Query</button>
+            <button class="tab-btn" onclick="switchTab('csv', event)">CSV (Excel)</button>
+            <button class="tab-btn" onclick="switchTab('api', event)">API/CLI</button>
+        </div>
+
+        <div class="output-container">
+            <div class="actions">
+                <button class="mini-btn" onclick="copyContent()">Copy</button>
+                <button class="mini-btn" onclick="downloadFile()">Download</button>
+                <button class="mini-btn" onclick="downloadAll()">Zip JSON/SQL/CSV</button>
+            </div>
+            <pre id="output-area">// Tekan Generate...</pre>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- DATA SETUP ---
+    const firstNames = ["Budi","Siti","Agus","Dewi","Eko","Rina","Dimas","Putri","Fajar","Ayu","Reza","Indah","Joko","Lestari","Bayu","Tia","Adi","Vina","Wahyu","Mega","Rizki","Yuni"];
+    const lastNames = ["Santoso","Wijaya","Saputra","Pertiwi","Kusuma","Hidayat","Pratama","Wulandari","Nugroho","Susanti","Firmansyah","Siregar","Nasution","Simanjuntak","Aulia","Ramadhan","Fauzi","Ramli"];
+    const cities = ["Jakarta Selatan","Bandung","Surabaya","Yogyakarta","Medan","Semarang","Makassar","Denpasar","Malang","Bekasi","Depok","Tangerang","Bogor","Pontianak","Banjarmasin","Palembang"];
+    const jobs = ["Pegawai Swasta","PNS","Mahasiswa","Wiraswasta","Programmer","Guru","Dokter","Freelancer","Designer","Analis Data","Marketing"];
+    const topCities = ["Jakarta Selatan","Bandung","Surabaya","Yogyakarta","Bekasi","Tangerang"];
+
+    let currentData = { users: [], transactions: [] };
+    let currentFormat = 'json';
+    let fieldSchema = [];
+    let rngSeed = 12345;
+
+    let randState = 1;
+    const setSeed = (val) => { randState = val >>> 0; rngSeed = randState; };
+    const random = () => {
+        randState = (1664525 * randState + 1013904223) % 4294967296;
+        return randState / 4294967296;
+    };
+    const randArr = (arr) => arr[Math.floor(random() * arr.length)];
+    const randInt = (min, max) => Math.floor(random() * (max - min + 1)) + min;
+
+    function generateNIK() {
+        const prefix = randArr(["31","32","33","34","35","36","12","13"]);
+        let suffix = "";
+        for(let i=0;i<14;i++) suffix += Math.floor(random() * 10);
+        return prefix + suffix;
+    }
+    function generateNPWP() {
+        const parts = [randInt(10,99), randInt(100,999), randInt(100,999), randInt(1,9), randInt(100,999), randInt(100,999)];
+        return `${parts[0]}.${parts[1]}.${parts[2]}.${parts[3]}-${parts[4]}.${parts[5]}`;
+    }
+    function generateRekening() { return `${randInt(1000,9999)}-${randInt(100000,999999)}-${randInt(10,99)}`; }
+    function generatePlat() {
+        const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+        const prefix = letters[randInt(0,letters.length-1)];
+        const number = randInt(1000,9999);
+        const suf = letters[randInt(0,letters.length-1)] + letters[randInt(0,letters.length-1)];
+        return `${prefix} ${number} ${suf}`;
+    }
+    function randomDate() {
+        const start = new Date(1975,0,1).getTime();
+        const end = new Date(2005,11,31).getTime();
+        const d = new Date(start + random() * (end-start));
+        return d.toISOString().split('T')[0];
+    }
+    function randomEmail(fname, lname) { return `${fname.toLowerCase()}.${lname.toLowerCase()}${randInt(1,99)}@mail.com`; }
+    function uniqueValue(generator, set, maxTry = 5) {
+        let val = generator();
+        let tryCount = 0;
+        while(set.has(val) && tryCount < maxTry) { val = generator(); tryCount++; }
+        set.add(val);
+        return val;
+    }
+
+    function defaultSchema() {
+        fieldSchema = [
+            { key: "id", type: "sequence", unique: true },
+            { key: "nama", type: "name", unique: false },
+            { key: "nik", type: "nik", unique: true },
+            { key: "email", type: "email", unique: true },
+            { key: "no_hp", type: "phone", unique: false },
+            { key: "kota", type: "city", unique: false },
+            { key: "pekerjaan", type: "job", unique: false },
+            { key: "saldo", type: "saldo", unique: false },
+        ];
+        renderSchemaBadges();
+    }
+    function addField() {
+        const label = document.getElementById('field-label').value.trim() || `field_${fieldSchema.length+1}`;
+        const type = document.getElementById('field-type').value;
+        const regex = document.getElementById('field-regex').value.trim();
+        const unique = document.getElementById('field-unique').checked;
+        fieldSchema.push({ key: label, type, unique, regex: regex || null });
+        document.getElementById('field-label').value = "";
+        document.getElementById('field-regex').value = "";
+        document.getElementById('field-unique').checked = false;
+        renderSchemaBadges();
+    }
+    function removeField(key) {
+        fieldSchema = fieldSchema.filter(f => f.key !== key || f.key === 'id');
+        renderSchemaBadges();
+    }
+    function resetSchema() { defaultSchema(); }
+    function renderSchemaBadges() {
+        const container = document.getElementById('schema-list');
+        container.innerHTML = "";
+        fieldSchema.forEach(f => {
+            const badge = document.createElement('div');
+            badge.className = 'badge';
+            badge.innerHTML = `<strong>${f.key}</strong> (${f.type}) ${f.unique ? '<span class="pill">unique</span>' : ''} ${f.regex ? '<span class="pill">regex</span>' : ''}`;
+            if(f.key !== 'id') {
+                badge.style.cursor = 'pointer';
+                badge.title = "Klik untuk hapus";
+                badge.onclick = () => removeField(f.key);
+            }
+            container.appendChild(badge);
+        });
+    }
+
+    function generateUser(idx, uniqSets, distrib) {
+        const fname = randArr(firstNames);
+        const lname = randArr(lastNames);
+        const cityRoll = random()*100;
+        const kota = cityRoll < distrib.cityWeight ? randArr(topCities) : randArr(cities);
+        const saldo = randInt(distrib.saldoMin, distrib.saldoMax);
+
+        const record = {};
+        fieldSchema.forEach(f => {
+            let val;
+            switch(f.type) {
+                case "sequence": val = idx+1; break;
+                case "name": val = `${fname} ${lname}`; break;
+                case "nik": val = f.unique ? uniqueValue(generateNIK, uniqSets.nik) : generateNIK(); break;
+                case "email": val = f.unique ? uniqueValue(() => randomEmail(fname, lname), uniqSets.email) : randomEmail(fname,lname); break;
+                case "phone": val = `08${randInt(11,99)}${randInt(10000000,99999999)}`; break;
+                case "city": val = kota; break;
+                case "job": val = randArr(jobs); break;
+                case "saldo": val = saldo; break;
+                case "dob": val = randomDate(); break;
+                case "npwp": val = generateNPWP(); break;
+                case "rekening": val = generateRekening(); break;
+                case "plat": val = generatePlat(); break;
+                case "custom": val = f.regex ? buildRegexDummy(f.regex) : `custom_${randInt(1000,9999)}`; break;
+                default: val = "";
+            }
+            if(f.regex && f.type !== "custom") {
+                const reg = new RegExp(f.regex);
+                if(!reg.test(val)) val = buildRegexDummy(f.regex);
+            }
+            record[f.key] = val;
+        });
+        return record;
+    }
+
+    function buildRegexDummy(regex) {
+        const tokens = { "\\d": () => randInt(0,9), "[0-9]": () => randInt(0,9), "[A-Z]": () => "ABCDEFGHIJKLMNOPQRSTUVWXYZ"[randInt(0,25)], "[a-z]": () => "abcdefghijklmnopqrstuvwxyz"[randInt(0,25)] };
+        let out = ""; let i=0;
+        while(i < regex.length) {
+            let chunk = regex.slice(i);
+            let matched = false;
+            for(const tk in tokens) {
+                if(chunk.startsWith(tk)) { out += tokens[tk](); i += tk.length; matched=true; break; }
+            }
+            if(matched) continue;
+            const ch = regex[i];
+            if(ch === "^" || ch === "$") { i++; continue; }
+            if(ch === "{") {
+                const close = regex.indexOf("}", i);
+                if(close > i) {
+                    const rep = parseInt(regex.slice(i+1, close), 10) || 1;
+                    const last = out.slice(-1) || "X";
+                    out += last.repeat(rep-1);
+                    i = close+1; continue;
+                }
+            }
+            out += ch;
+            i++;
+        }
+        return out;
+    }
+
+    function generateTransactions(users) {
+        const perUser = parseInt(document.getElementById('tx-per-user').value, 10) || 0;
+        const txs = [];
+        users.forEach(u => {
+            const count = perUser;
+            for(let i=0;i<count;i++) {
+                txs.push({
+                    id: txs.length + 1,
+                    user_id: u.id || u.key || u.ID || u.Id || (u.uid ?? u.id),
+                    amount: randInt(10000, 2000000),
+                    tipe: randArr(["debit","kredit","refund"]),
+                    channel: randArr(["VA","QRIS","CC","Transfer","Cash"]),
+                    created_at: new Date(Date.now() - randInt(0,30)*86400000).toISOString()
+                });
+            }
+        });
+        return txs;
+    }
+
+    function generateNewData() {
+        const count = parseInt(document.getElementById('count').value, 10);
+        const useTx = document.getElementById('with-transactions').checked;
+        const saldoMin = parseInt(document.getElementById('saldo-min').value, 10);
+        const saldoMax = parseInt(document.getElementById('saldo-max').value, 10);
+        const cityWeight = parseInt(document.getElementById('city-weight').value, 10);
+        setSeed(parseInt(document.getElementById('seed-input').value, 10) || 12345);
+
+        const uniqSets = {
+            email: document.getElementById('unique-email').checked ? new Set() : { add: () => {}, has: () => false },
+            nik: document.getElementById('unique-nik').checked ? new Set() : { add: () => {}, has: () => false },
+        };
+        const distrib = { saldoMin, saldoMax, cityWeight };
+
+        const users = [];
+        for(let i=0;i<count;i++) users.push(generateUser(i, uniqSets, distrib));
+        let transactions = [];
+        if(useTx) transactions = generateTransactions(users);
+
+        currentData = { users, transactions };
+        renderOutput();
+        showToast("Data baru dibuat");
+    }
+    function applyPreset() {
+        const preset = document.getElementById('preset-select').value;
+        if(preset === "fintech") {
+            fieldSchema = [
+                { key: "id", type: "sequence", unique: true },
+                { key: "nama", type: "name" },
+                { key: "nik", type: "nik", unique: true },
+                { key: "email", type: "email", unique: true },
+                { key: "no_hp", type: "phone" },
+                { key: "kota", type: "city" },
+                { key: "saldo", type: "saldo" },
+                { key: "rekening", type: "rekening" }
+            ];
+            document.getElementById('tx-per-user').value = 5;
+            document.getElementById('saldo-max').value = 80000000;
+            document.getElementById('with-transactions').checked = true;
+        } else if(preset === "ecommerce") {
+            fieldSchema = [
+                { key: "id", type: "sequence", unique: true },
+                { key: "nama", type: "name" },
+                { key: "email", type: "email", unique: true },
+                { key: "no_hp", type: "phone" },
+                { key: "kota", type: "city" },
+                { key: "alamat_pengiriman", type: "custom", regex: "Jl.[A-Z]{3}[0-9]{3}" },
+                { key: "saldo", type: "saldo" },
+            ];
+            document.getElementById('tx-per-user').value = 2;
+            document.getElementById('with-transactions').checked = true;
+        } else if(preset === "edu") {
+            fieldSchema = [
+                { key: "id", type: "sequence", unique: true },
+                { key: "nama", type: "name" },
+                { key: "npm", type: "custom", regex: "^24[0-9]{6}$", unique: true },
+                { key: "email_kampus", type: "custom", regex: "^[a-z]{5}[0-9]{3}@kampus.ac.id$" },
+                { key: "jurusan", type: "custom", regex: "TI|SI|MI" },
+                { key: "dob", type: "dob" },
+                { key: "kota", type: "city" }
+            ];
+            document.getElementById('with-transactions').checked = false;
+            document.getElementById('tx-per-user').value = 0;
+        }
+        renderSchemaBadges();
+        showToast("Preset diterapkan");
+    }
+
+    function getJSON() {
+        const payload = { users: currentData.users, transactions: currentData.transactions };
+        return JSON.stringify(payload, null, 4);
+    }
+    function getSQL() {
+        if(currentData.users.length === 0) return "";
+        const userKeys = Object.keys(currentData.users[0]);
+        const userColumns = userKeys.join(", ");
+        const userRows = currentData.users.map(u => "(" + userKeys.map(k => typeof u[k]==='number' ? u[k] : `'${u[k]}'`).join(", ") + ")").join(",\n");
+        let sql = `-- users\nINSERT INTO users (${userColumns}) VALUES\n${userRows};\n`;
+        if(currentData.transactions.length) {
+            const tKeys = Object.keys(currentData.transactions[0]);
+            const tCols = tKeys.join(", ");
+            const tRows = currentData.transactions.map(t => "(" + tKeys.map(k => typeof t[k]==='number' ? t[k] : `'${t[k]}'`).join(", ") + ")").join(",\n");
+            sql += `\n-- transactions\nINSERT INTO transactions (${tCols}) VALUES\n${tRows};`;
+        }
+        return sql;
+    }
+    function getCSV() {
+        if(currentData.users.length === 0) return "";
+        const buildCsv = (rows) => {
+            const keys = Object.keys(rows[0]);
+            let csv = keys.join(",") + "\n";
+            rows.forEach(r => { csv += keys.map(k => r[k]).join(",") + "\n"; });
+            return csv;
+        };
+        let csv = "# users\n" + buildCsv(currentData.users);
+        if(currentData.transactions.length) {
+            csv += "\n# transactions\n" + buildCsv(currentData.transactions);
+        }
+        return csv;
+    }
+
+    function switchTab(format, ev) {
+        currentFormat = format;
+        document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+        if(ev) ev.target.classList.add('active');
+        renderOutput();
+    }
+
+    function renderOutput() {
+        const outputArea = document.getElementById('output-area');
+        let content = "";
+        if(currentFormat === 'json') content = syntaxHighlightJSON(getJSON());
+        else if(currentFormat === 'sql') content = syntaxHighlightSQL(getSQL());
+        else if(currentFormat === 'csv') content = getCSV();
+        else content = apiHelp();
+        outputArea.innerHTML = content || "// Tekan Generate...";
+    }
+
+    function syntaxHighlightJSON(json) {
+        json = json.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        return json.replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?)/g, function (match) {
+            let cls = 'json-number';
+            if (/^"/.test(match)) {
+                if (/:$/.test(match)) cls = 'json-key';
+                else cls = 'json-string';
+            }
+            return '<span class="' + cls + '">' + match + '</span>';
+        });
+    }
+    function syntaxHighlightSQL(sql) {
+        return sql.replace(/(INSERT INTO|VALUES|UPDATE|DELETE|SELECT|FROM)/g, '<span class="sql-keyword">$1</span>')
+                  .replace(/'([^']*)'/g, '<span class="sql-string">\'$1\'</span>');
+    }
+
+    function copyContent() {
+        let text = "";
+        if(currentFormat === 'json') text = getJSON();
+        else if(currentFormat === 'sql') text = getSQL();
+        else if(currentFormat === 'csv') text = getCSV();
+        else text = apiHelpPlain();
+        navigator.clipboard.writeText(text).then(() => showToast("Disalin ke clipboard"));
+    }
+
+    function downloadFile() {
+        let text = "", mime = "", ext = "";
+        if(currentFormat === 'json') { text = getJSON(); mime = "application/json"; ext = "json"; }
+        else if(currentFormat === 'sql') { text = getSQL(); mime = "text/sql"; ext = "sql"; }
+        else if(currentFormat === 'csv') { text = getCSV(); mime = "text/csv"; ext = "csv"; }
+        else { text = apiHelpPlain(); mime = "text/plain"; ext = "txt"; }
+        triggerDownload(text, `indodummy.${ext}`, mime);
+    }
+
+    function triggerDownload(text, filename, mime) {
+        const blob = new Blob([text], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        a.click();
+    }
+
+    async function downloadAll() {
+        const zip = new JSZip();
+        zip.file("indodummy.json", getJSON());
+        zip.file("indodummy.sql", getSQL());
+        zip.file("indodummy.csv", getCSV());
+        const blob = await zip.generateAsync({ type: "blob" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = "indodummy_bundle.zip";
+        a.click();
+        showToast("Zip siap diunduh");
+    }
+
+    function apiHelp() {
+        const seed = rngSeed;
+        return `<div><div class="section-title">API/CLI ringan</div>
+        <div class="muted">Jalankan otomatis tanpa klik UI:</div>
+        <pre style="background:#0b1225;color:#e2e8f0;height:auto;max-height:320px;">// Browser / cURL
+// Buka: index.html?auto=1&format=json&count=10&seed=${seed}
+// Format: json|sql|csv, preset=fintech|ecommerce|edu
+
+// CLI node (sederhana)
+node -e "const fs=require('fs');const url=new URL('file://' + process.cwd() + '/index.html');url.search='?auto=1&format=json&count=5&seed=${seed}';console.log('Buka '+url.href+' di browser headless/CI');"
+
+// API JS di browser
+window.indodummy.generate({count:5,format:'json',preset:'fintech',seed:${seed}})</pre></div>`;
+    }
+    function apiHelpPlain() {
+        return "// Buka index.html?auto=1&format=json&count=10&seed=123&preset=fintech\n// JS: window.indodummy.generate({count:10,format:'sql',preset:'fintech'})";
+    }
+
+    function showToast(msg) {
+        const area = document.getElementById('output-area');
+        const toast = document.createElement('div');
+        toast.className = 'toast';
+        toast.textContent = msg;
+        area.appendChild(toast);
+        setTimeout(() => toast.remove(), 1600);
+    }
+
+    let uploadedCsv = null;
+    document.getElementById('csv-upload').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if(!file) return;
+        const reader = new FileReader();
+        reader.onload = (evt) => {
+            uploadedCsv = evt.target.result;
+            const header = uploadedCsv.split(/\r?\n/)[0];
+            const cols = header.split(",");
+            renderMaskColumns(cols);
+            document.getElementById('mask-status').textContent = "File dimuat, pilih kolom";
+        };
+        reader.readAsText(file);
+    });
+    function renderMaskColumns(cols) {
+        const container = document.getElementById('mask-columns');
+        container.innerHTML = "";
+        cols.forEach(c => {
+            const lbl = document.createElement('label');
+            lbl.className = "badge";
+            lbl.innerHTML = `<input type="checkbox" value="${c.trim()}"> ${c.trim()}`;
+            container.appendChild(lbl);
+        });
+    }
+    function maskCsv() {
+        if(!uploadedCsv) { showToast("Upload CSV dulu"); return; }
+        const checks = Array.from(document.querySelectorAll('#mask-columns input[type="checkbox"]')).filter(c => c.checked).map(c => c.value);
+        const lines = uploadedCsv.split(/\r?\n/);
+        const header = lines.shift();
+        const cols = header.split(",");
+        const maskedLines = lines.filter(Boolean).map(line => {
+            const vals = line.split(",");
+            return vals.map((v, idx) => {
+                const col = cols[idx];
+                if(checks.includes(col)) {
+                    if(/email/i.test(col)) return randomEmail(randArr(firstNames), randArr(lastNames));
+                    if(/nik/i.test(col)) return generateNIK();
+                    if(/hp|phone|tel/i.test(col)) return `08${randInt(11,99)}${randInt(10000000,99999999)}`;
+                    if(/nama/i.test(col)) return `${randArr(firstNames)} ${randArr(lastNames)}`;
+                    return `masked_${randInt(1000,9999)}`;
+                }
+                return v;
+            }).join(",");
+        });
+        const output = [header, ...maskedLines].join("\n");
+        triggerDownload(output, "masked.csv", "text/csv");
+        document.getElementById('mask-status').textContent = "Masked & diunduh";
+    }
+
+    window.indodummy = {
+        generate: ({count=10, format='json', preset='custom', seed=12345} = {}) => {
+            document.getElementById('count').value = count;
+            document.getElementById('seed-input').value = seed;
+            document.getElementById('preset-select').value = preset;
+            if(preset !== 'custom') applyPreset();
+            setSeed(seed);
+            generateNewData();
+            if(format === 'json') return getJSON();
+            if(format === 'sql') return getSQL();
+            if(format === 'csv') return getCSV();
+            return currentData;
+        }
+    };
+
+    document.getElementById('city-weight').addEventListener('input', (e) => {
+        document.getElementById('city-weight-label').textContent = `${e.target.value}% top cities`;
+    });
+    function randomSeed() {
+        const s = Math.floor(Math.random()*100000);
+        document.getElementById('seed-input').value = s;
+        setSeed(s);
+        showToast("Seed diacak");
+    }
+    defaultSchema();
+    const params = new URLSearchParams(window.location.search);
+    if(params.get('auto') === '1') {
+        document.getElementById('count').value = params.get('count') || 10;
+        document.getElementById('seed-input').value = params.get('seed') || 12345;
+        document.getElementById('preset-select').value = params.get('preset') || 'custom';
+        if(params.get('preset') && params.get('preset') !== 'custom') applyPreset();
+        setSeed(parseInt(params.get('seed'),10) || 12345);
+        generateNewData();
+        const fmt = params.get('format') || 'json';
+        if(fmt === 'json') switchTab('json');
+        else if(fmt === 'sql') switchTab('sql');
+        else switchTab('csv');
+    } else {
+        generateNewData();
+    }
+</script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+</body>
+</html>
